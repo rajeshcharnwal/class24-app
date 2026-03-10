@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: Class24 APIS
-  description: NCERT books database - chapter links, PDF links, class, subject
-  version: 1.0.0
+  description: NCERT books & CBSE Sample Papers database - chapter links, PDF links, class, subject
+  version: 1.1.0
 
 servers:
   - url: '{basePath}/api'
@@ -101,6 +101,107 @@ paths:
               schema:
                 $ref: '#/components/schemas/ListResponse'
 
+  /cbse_classes.php:
+    get:
+      summary: List CBSE classes
+      operationId: getCbseClasses
+      tags:
+        - CBSE Sample Papers
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CbseClass'
+
+  /cbse_subjects.php:
+    get:
+      summary: List subjects for a CBSE class
+      operationId: getCbseSubjects
+      tags:
+        - CBSE Sample Papers
+      parameters:
+        - name: class_name
+          in: query
+          description: Class name (e.g. CBSE Sample Papers for Class 6)
+          required: true
+          schema:
+            type: string
+            example: CBSE Sample Papers for Class 6
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CbseSubject'
+        '400':
+          description: Missing class_name parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /cbse_papers.php:
+    get:
+      summary: List CBSE sample papers for a class (optionally filtered by subject)
+      operationId: getCbsePapers
+      tags:
+        - CBSE Sample Papers
+      parameters:
+        - name: class_name
+          in: query
+          description: Class name (required)
+          required: true
+          schema:
+            type: string
+            example: CBSE Sample Papers for Class 6
+        - name: subject_name
+          in: query
+          description: Subject name (optional filter)
+          required: false
+          schema:
+            type: string
+            example: CBSE Sample Papers Class 6 Hindi
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CbsePaper'
+        '400':
+          description: Missing class_name parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   schemas:
     NcertBook:
@@ -155,6 +256,48 @@ components:
           type: array
           items:
             type: string
+
+    CbseClass:
+      type: object
+      properties:
+        class_name:
+          type: string
+          example: CBSE Sample Papers for Class 6
+        subject_count:
+          type: integer
+          example: 4
+        paper_count:
+          type: integer
+          example: 18
+
+    CbseSubject:
+      type: object
+      properties:
+        subject_name:
+          type: string
+          example: CBSE Sample Papers Class 6 Hindi
+        paper_count:
+          type: integer
+          example: 3
+
+    CbsePaper:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        paper_name:
+          type: string
+          example: CBSE Class 6 Hindi Sample Paper 3
+        paper_pdf:
+          type: string
+          format: uri
+          example: https://ncert24.com/assets/ots/pdf/cbse-sample-paper-for-class-6-hindi-set-3.pdf
+        paper_link:
+          type: string
+          format: uri
+        subject_name:
+          type: string
 
     ErrorResponse:
       type: object
