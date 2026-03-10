@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class24 APIS - Swagger</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+    <style>
+        .base-url-bar {
+            background: #1b1b1b; color: #fff; padding: 12px 20px; font-family: system-ui,sans-serif;
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        }
+        .base-url-bar label { font-weight: 500; }
+        .base-url-bar input {
+            padding: 8px 12px; border: 1px solid #444; border-radius: 6px;
+            min-width: 280px; font-size: 14px; background: #333; color: #fff;
+        }
+        .base-url-bar button {
+            padding: 8px 16px; background: #4990e2; color: #fff; border: none;
+            border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .base-url-bar button:hover { background: #357abd; }
+        .base-url-bar .hint { font-size: 12px; color: #999; }
+    </style>
+</head>
+<body>
+    <div class="base-url-bar">
+        <label>API Base URL:</label>
+        <input type="text" id="baseUrlInput" placeholder="Auto-detected from current URL">
+        <button type="button" id="applyBtn">Apply</button>
+        <span class="hint" id="baseHint">Current page se auto-detect</span>
+    </div>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+        const STORAGE_KEY = 'ncert_api_base_url';
+
+        function getAutoBase() {
+            return window.location.origin + window.location.pathname.replace(/\/api\/docs\/?.*$/, '').replace(/\/+$/, '');
+        }
+
+        function getInitialBase() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const savedHost = new URL(saved).host;
+                    if (savedHost === window.location.host) return saved.replace(/\/+$/, '');
+                } catch (_) {}
+            }
+            return getAutoBase();
+        }
+
+        function loadSwagger(baseUrl) {
+            const url = baseUrl ? '../openapi.json.php?base=' + encodeURIComponent(baseUrl) : '../openapi.json.php';
+            return fetch(url).then(r => r.json());
+        }
+
+        function initSwagger(spec) {
+            const ui = SwaggerUIBundle({
+                spec: spec,
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIBundle.SwaggerUIStandalonePreset
+                ],
+                layout: 'BaseLayout'
+            });
+            return ui;
+        }
+
+        let swaggerInstance = null;
+
+        function applyBase() {
+            const base = document.getElementById('baseUrlInput').value.trim().replace(/\/+$/, '');
+            if (!base) {
+                alert('Please enter API base URL');
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY, base);
+            loadSwagger(base).then(spec => {
+                setBaseFromSpec(spec);
+                document.getElementById('swagger-ui').innerHTML = '';
+                swaggerInstance = initSwagger(spec);
+            });
+        }
+
+        document.getElementById('applyBtn').addEventListener('click', applyBase);
+
+        function setBaseFromSpec(spec) {
+            const serverUrl = spec.servers && spec.servers[0] && spec.servers[0].url;
+            const base = serverUrl ? serverUrl.replace(/\/api\/?$/, '') : getAutoBase();
+            document.getElementById('baseUrlInput').value = base;
+            document.getElementById('baseHint').textContent = 'Base URL: ' + base;
+        }
+
+        loadSwagger().then(spec => {
+            setBaseFromSpec(spec);
+            swaggerInstance = initSwagger(spec);
+        }).catch(err => {
+            document.getElementById('swagger-ui').innerHTML = '<p style="padding:20px;color:red;">Failed to load API spec. Check base URL and try again.</p>';
+        });
+    </script>
+</body>
+</html>
